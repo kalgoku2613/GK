@@ -122,25 +122,43 @@ const STORY_HIGHLIGHTS = [
   {
     id: 'live-reels',
     title: 'Live Reels',
-    handle: '@gk_fashion_world',
+    handle: '@kalpana_makeup_artist_dgl • @gk_fashion_world',
     avatar: './blouse/m4/20260510_123514.jpg',
     sectionTarget: '#video-reels',
     ctaText: 'Inquire This Reel',
-    waText: 'Hi GK Fashion World! I watched your Live Reel story and want to order a custom blouse.',
+    waText: 'Hi! I watched your Live Reel story and want to inquire about this look.',
     slides: [
+      {
+        type: 'video',
+        src: './videos/makeup_m1.mp4',
+        poster: './makeup/m1/20260726_104741.jpg',
+        caption: 'Muhurtham Bridal Reel — Deep Wine Silk HD Bridal Look',
+        time: 'Live',
+        service: 'Advanced HD Makeup (₹9,000)'
+      },
+      {
+        type: 'video',
+        src: './videos/makeup_m3.mp4',
+        poster: './makeup/m3/20250817_142404.jpg',
+        caption: 'Traditional Kanjivaram Bridal Reel — Full Muhurtham Reveal',
+        time: 'Live',
+        service: 'Advanced HD Makeup (₹9,000)'
+      },
       {
         type: 'video',
         src: './videos/blouse_m1.mp4',
         poster: './blouse/m1/20251227_222701.jpg',
         caption: 'Live Atelier — Lord Krishna Feet Cutwork Aari Blouse',
-        time: 'Live'
+        time: 'Live',
+        service: 'Custom Aari Embroidery Blouse'
       },
       {
         type: 'video',
         src: './videos/blouse_m4.mp4',
         poster: './blouse/m4/20260510_123514.jpg',
         caption: 'Live Atelier — Bridal Sleeve Kundan & Latkan Needlework',
-        time: 'Live'
+        time: 'Live',
+        service: 'Custom Aari Embroidery Blouse'
       }
     ]
   }
@@ -388,11 +406,11 @@ function initStoryHighlights() {
     captionEl.textContent = slide.caption;
 
     ctaLink.href = `https://wa.me/918925112709?text=${encodeURIComponent(story.waText)}`;
-    ctaLink.dataset.storyService = story.id === 'pre-pleat'
+    ctaLink.dataset.storyService = slide.service || (story.id === 'pre-pleat'
       ? 'Saree Pre-Pleating & Box Folding'
       : story.id === 'aari-craft' || story.id === 'live-reels'
         ? 'Custom Aari Embroidery Blouse'
-        : 'Advanced HD Makeup (₹9,000)';
+        : 'Advanced HD Makeup (₹9,000)');
     ctaLink.dataset.storyLook = `${story.title} — ${slide.caption}`;
     ctaLink.querySelector('span').textContent = story.ctaText;
     sectionBtn.dataset.target = story.sectionTarget;
@@ -421,17 +439,45 @@ function initStoryHighlights() {
 
       bgBlurEl.src = slide.poster;
       videoEl.poster = slide.poster;
-      if (videoEl.getAttribute('src') !== slide.src) {
-        videoEl.src = slide.src;
-      }
+      videoEl.loop = false;
+      videoEl.defaultMuted = true;
       videoEl.muted = isMuted;
-      videoEl.currentTime = 0;
+      videoEl.playsInline = true;
+      videoEl.setAttribute('playsinline', 'true');
+      videoEl.setAttribute('webkit-playsinline', 'true');
+
+      const tryPlayStoryVideo = () => {
+        if (!isOpen || isPaused || isTransitioning) return;
+        const p = videoEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (!videoEl.muted) {
+              isMuted = true;
+              videoEl.muted = true;
+              muteBtn.textContent = '🔇';
+              videoEl.play().catch(() => {});
+            }
+          });
+        }
+      };
+
+      const sourceChanged = videoEl.getAttribute('src') !== slide.src;
+      if (sourceChanged) {
+        videoEl.src = slide.src;
+        videoEl.load();
+      } else if (videoEl.readyState >= 1) {
+        videoEl.currentTime = 0;
+      }
+
       videoEl.onloadedmetadata = () => applyMediaAspect(videoEl, mediaWrap, false);
+      videoEl.oncanplay = () => {
+        if (videoEl.paused) tryPlayStoryVideo();
+      };
       applyMediaAspect(videoEl, mediaWrap, false);
       videoEl.onended = () => {
         if (isOpen && !isTransitioning) nextSlide();
       };
-      videoEl.play().catch(() => {});
+      tryPlayStoryVideo();
     } else {
       videoEl.pause();
       videoEl.hidden = true;
