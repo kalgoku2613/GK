@@ -5,7 +5,6 @@
  */
 
 const PHOTO_STORY_DURATION = 5000;
-const INSTAGRAM_STORY_DURATION = 15000;
 
 const STORY_HIGHLIGHTS = [
   {
@@ -18,12 +17,11 @@ const STORY_HIGHLIGHTS = [
     waText: 'Hi Kalpana! I loved the Muhurtham Bridal Glam story and want to inquire.',
     slides: [
       {
-        type: 'instagram',
-        embedUrl: 'https://www.instagram.com/reel/DcGCttNztol/embed/',
-        instaUrl: 'https://www.instagram.com/reel/DcGCttNztol/?stkn=MXF0cWdpZHczODFhdg==',
+        type: 'video',
+        src: './videos/makeup_m1.mp4',
         poster: './makeup/m1/20260726_104741.jpg',
-        caption: 'Muhurtham Bridal Reel (M1) — Deep Wine Silk HD Bridal Look',
-        time: 'Reel'
+        caption: 'Muhurtham Bridal Reel — Deep Wine Silk HD Bridal Look',
+        time: 'Live'
       },
       { type: 'image', src: './makeup/m1/20260726_104741.jpg', caption: 'Deep Wine Silk Muhurtham — dewy HD base & sculpted eyes', time: '2h' },
       { type: 'image', src: './makeup/m1/20260726_103806.jpg', caption: 'Editorial bridal radiance tailored to wedding lighting', time: '2h' },
@@ -43,12 +41,11 @@ const STORY_HIGHLIGHTS = [
     waText: 'Hi Kalpana! I loved the Traditional Kanjivaram & Reception story.',
     slides: [
       {
-        type: 'instagram',
-        embedUrl: 'https://www.instagram.com/reel/DNvk8T75gD8/embed/',
-        instaUrl: 'https://www.instagram.com/reel/DNvk8T75gD8/?stkn=cWU3cnZ6bTZidGlr',
+        type: 'video',
+        src: './videos/makeup_m3.mp4',
         poster: './makeup/m3/20250817_142404.jpg',
-        caption: 'Traditional Kanjivaram Bridal Reel (M3) — Full Muhurtham Reveal',
-        time: 'Reel'
+        caption: 'Traditional Kanjivaram Bridal Reel — Full Muhurtham Reveal',
+        time: 'Live'
       },
       { type: 'image', src: './makeup/m3/20250817_142404.jpg', caption: 'Traditional yellow & pink Kanjivaram silk bridal look', time: '4h' },
       { type: 'image', src: './makeup/m3/20250817_144302.jpg', caption: 'Ceremony reveal with full temple jewelry styling', time: '4h' },
@@ -214,12 +211,8 @@ function initStoryHighlights() {
   const mediaWrap = document.getElementById('ig-story-media-wrap');
   const imgEl = document.getElementById('ig-story-img');
   const videoEl = document.getElementById('ig-story-video');
-  const embedWrapEl = document.getElementById('ig-story-embed-wrap');
-  const embedPosterEl = document.getElementById('ig-story-embed-poster');
-  const iframeEl = document.getElementById('ig-story-iframe');
   const captionEl = document.getElementById('ig-story-caption');
   const sectionBtn = document.getElementById('ig-story-section-btn');
-  const igLink = document.getElementById('ig-story-ig-link');
   const ctaLink = document.getElementById('ig-story-cta-link');
 
   const muteBtn = document.getElementById('ig-story-mute-btn');
@@ -357,12 +350,11 @@ function initStoryHighlights() {
             updateProgressVisuals(currentSlideIdx, frac);
           }
         } else {
-          const duration = slide.type === 'instagram' ? INSTAGRAM_STORY_DURATION : PHOTO_STORY_DURATION;
           const dt = now - lastTick;
           slideElapsed += dt;
-          const frac = slideElapsed / duration;
+          const frac = slideElapsed / PHOTO_STORY_DURATION;
           updateProgressVisuals(currentSlideIdx, frac);
-          if (slideElapsed >= duration) {
+          if (slideElapsed >= PHOTO_STORY_DURATION) {
             nextSlide();
             return;
           }
@@ -405,17 +397,6 @@ function initStoryHighlights() {
     ctaLink.querySelector('span').textContent = story.ctaText;
     sectionBtn.dataset.target = story.sectionTarget;
 
-    if (igLink) {
-      if (slide.instaUrl) {
-        igLink.href = slide.instaUrl;
-        igLink.hidden = false;
-        sectionBtn.hidden = true;
-      } else {
-        igLink.hidden = true;
-        sectionBtn.hidden = false;
-      }
-    }
-
     if (desktopPrevBtn) {
       desktopPrevBtn.disabled = currentStoryIdx === 0 && currentSlideIdx === 0;
     }
@@ -433,9 +414,6 @@ function initStoryHighlights() {
     }
 
     if (slide.type === 'video') {
-      if (embedWrapEl) embedWrapEl.hidden = true;
-      if (iframeEl && iframeEl.getAttribute('src')) iframeEl.removeAttribute('src');
-      mediaWrap.classList.remove('has-embed-media');
       imgEl.hidden = true;
       videoEl.hidden = false;
       muteBtn.hidden = false;
@@ -454,25 +432,10 @@ function initStoryHighlights() {
         if (isOpen && !isTransitioning) nextSlide();
       };
       videoEl.play().catch(() => {});
-    } else if (slide.type === 'instagram') {
-      videoEl.pause();
-      videoEl.hidden = true;
-      muteBtn.hidden = true;
-      imgEl.hidden = true;
-      mediaWrap.classList.add('has-framed-media', 'has-embed-media');
-      bgBlurEl.src = slide.poster;
-      if (embedPosterEl) embedPosterEl.src = slide.poster;
-      if (embedWrapEl) embedWrapEl.hidden = false;
-      if (iframeEl && iframeEl.getAttribute('src') !== slide.embedUrl) {
-        iframeEl.src = slide.embedUrl;
-      }
     } else {
       videoEl.pause();
       videoEl.hidden = true;
       muteBtn.hidden = true;
-      if (embedWrapEl) embedWrapEl.hidden = true;
-      if (iframeEl && iframeEl.getAttribute('src')) iframeEl.removeAttribute('src');
-      mediaWrap.classList.remove('has-embed-media');
       imgEl.hidden = false;
 
       bgBlurEl.src = slide.src;
@@ -494,7 +457,7 @@ function initStoryHighlights() {
   function populateCubeNextFace(targetStoryIdx, targetSlideIdx = 0) {
     const targetStory = STORY_HIGHLIGHTS[targetStoryIdx];
     const targetSlide = targetStory.slides[targetSlideIdx];
-    const previewSrc = targetSlide.type === 'image' ? targetSlide.src : targetSlide.poster;
+    const previewSrc = targetSlide.type === 'video' ? targetSlide.poster : targetSlide.src;
 
     nextAvatarEl.src = targetStory.avatar;
     nextTitleEl.textContent = targetStory.title;
@@ -628,9 +591,6 @@ function initStoryHighlights() {
     setTimeout(() => {
       viewer.classList.remove('open');
       viewer.setAttribute('aria-hidden', 'true');
-      if (iframeEl && iframeEl.getAttribute('src')) iframeEl.removeAttribute('src');
-      if (embedWrapEl) embedWrapEl.hidden = true;
-      mediaWrap.classList.remove('has-embed-media');
       stage.style.transition = 'none';
       stage.style.transform = '';
       stage.style.opacity = '';
@@ -706,14 +666,6 @@ function initStoryHighlights() {
       window.openSmartWhatsAppBooking(svc, look, rawHref);
     }, 300);
   });
-
-  // Footer Instagram Reel button
-  if (igLink) {
-    igLink.addEventListener('click', (e) => {
-      e.stopPropagation();
-      togglePause(true);
-    });
-  }
 
   // Footer section jump button
   sectionBtn.addEventListener('click', (e) => {
@@ -938,17 +890,8 @@ function initStoryHighlights() {
     const slide = STORY_HIGHLIGHTS[currentStoryIdx].slides[currentSlideIdx];
     if (slide.type === 'video') {
       applyMediaAspect(videoEl, mediaWrap, false);
-    } else if (slide.type === 'image') {
+    } else {
       applyMediaAspect(imgEl, mediaWrap, Boolean(slide.contain));
-    }
-  });
-
-  // Pause auto-advance when user interacts inside the Instagram embed iframe
-  window.addEventListener('blur', () => {
-    if (!isOpen) return;
-    const slide = STORY_HIGHLIGHTS[currentStoryIdx]?.slides[currentSlideIdx];
-    if (slide?.type === 'instagram' && document.activeElement === iframeEl) {
-      togglePause(true);
     }
   });
 
